@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CuboDB | Kociemba + Árvore B</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="face" id="logo"></div>
+        <div>
+          <h1>CuboDB</h1>
+          <p>
+            100.000 resoluções de um robô, coordenadas de Kociemba e árvores B
+          </p>
+          <p class="topo-links">
+            <a href="/docs" target="_blank">Documentação da API (Swagger)</a>
+          </p>
+        </div>
+      </header>
+
+      <section>
+        <h2>1. Bases de dados</h2>
+        <div class="botoes">
+          <button id="btnGerar">Criar bases de dados</button>
+          <button id="btnComparar" class="verde" disabled>
+            Comparar tempos
+          </button>
+          <small id="status">Nenhuma base criada.</small>
+        </div>
+        <div class="cartoes" id="arvores"></div>
+      </section>
+
+      <section>
+        <h2>2. Corrida das 100.000 buscas</h2>
+        <small
+          >Barras em escala logarítmica. O tempo principal é medido no navegador
+          com performance.now(); entre parênteses, o tempo medido dentro do
+          C.</small
+        >
+        <div id="grafico"></div>
+      </section>
+
+      <section>
+        <h2>3. O que o robô pensou nesta resolução</h2>
+        <div class="botoes">
+          <input
+            id="campoId"
+            type="number"
+            min="1"
+            max="100000"
+            placeholder="ID (1 a 100000)"
+          />
+          <button id="btnBuscar" disabled>Consultar</button>
+        </div>
+        <div id="resultado"></div>
+      </section>
+
+      <section>
+        <h2>4. Árvore B</h2>
+        <div class="botoes">
+          <select id="arvT">
+            <option value="3">T = 3</option>
+            <option value="10">T = 10</option>
+            <option value="30">T = 30</option>
+            <option value="100">T = 100</option>
+          </select>
+          <button id="arvMostrar">Mostrar árvore</button>
+          <input
+            id="arvId"
+            type="number"
+            min="1"
+            max="100000"
+            placeholder="ID para localizar"
+          />
+          <button id="arvBuscar">Localizar na árvore</button>
+        </div>
+        <p id="arvInfo">Crie as bases e clique em "Mostrar árvore".</p>
+        <div class="arvore" id="arvDesenho"></div>
+      </section>
+
+      <section>
+        <h2>5. Por que o robô usa Kociemba e não F2L?</h2>
+        <p class="explica">
+          Um humano resolve o cubo reconhecendo padrões e aplicando algoritmos
+          decorados. Um robô não reconhece padrões, mas calcula milhões de
+          estados por segundo, e cada movimento custa tempo de motor. Por isso
+          ele <b>pensa muito para mover pouco</b>: transforma o cubo em números
+          e procura um caminho curto no grafo de estados.
+        </p>
+        <table class="comparativo">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Humano: F2L / CFOP</th>
+              <th>Robô: Kociemba</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Como "pensa"</td>
+              <td>
+                Reconhece padrões (cruz, pares, últimas camadas) e aplica
+                algoritmos decorados
+              </td>
+              <td>
+                Converte o cubo em coordenadas (twist, flip, slice) e busca um
+                caminho no grafo
+              </td>
+            </tr>
+            <tr>
+              <td>Movimentos</td>
+              <td>Cerca de 50 a 60</td>
+              <td>Cerca de 20 a 25, quase o mínimo possível</td>
+            </tr>
+            <tr>
+              <td>O que otimiza</td>
+              <td>Facilidade de reconhecer e de executar com os dedos</td>
+              <td>Poucos giros, porque cada giro gasta tempo do motor</td>
+            </tr>
+            <tr>
+              <td>Memória</td>
+              <td>
+                Algoritmos decorados (no método completo: 57 de OLL e 21 de PLL,
+                fora o F2L)
+              </td>
+              <td>Tabelas pré-calculadas na RAM do robô</td>
+            </tr>
+            <tr>
+              <td>Estrutura</td>
+              <td>
+                Camada por camada: resolve uma parte e segue para a próxima
+              </td>
+              <td>
+                Duas fases: chega ao grupo G1 e termina usando só 10 giros
+              </td>
+            </tr>
+            <tr>
+              <td>Garantia</td>
+              <td>Depende de treino e de reconhecer o caso certo</td>
+              <td>Sempre encontra solução, sem decorar nada</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script src="arvore.js"></script>
+  </body>
+</html>

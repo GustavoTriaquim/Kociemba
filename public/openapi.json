@@ -1,0 +1,415 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CuboDB API",
+    "version": "1.0.0",
+    "description": "API do pseudo banco de dados de resoluções de um robô que resolve o cubo mágico com o algoritmo de Kociemba.\n\nO servidor Node.js repassa cada pedido a um programa em C, que guarda 100.000 registros (arquivo binário) e os indexa em quatro árvores B (T = 3, 10, 30 e 100), além de um vetor de IDs e um vetor de structs.\n\nOrdem de uso: primeiro `POST /api/gerar`; as demais rotas respondem **409** enquanto as bases não existirem.\n\nAs coordenadas twist, flip, slice e perm_cantos são calculadas de verdade. mov_fase1, mov_fase2, tempo_ms e nos_busca são simulados."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor local (node server.js)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Bases",
+      "description": "Criação do arquivo binário e das estruturas"
+    },
+    { "name": "Busca", "description": "Benchmark e consulta de registros" },
+    { "name": "Árvore B", "description": "Dados para desenhar a árvore B" }
+  ],
+  "paths": {
+    "/api/gerar": {
+      "post": {
+        "tags": ["Bases"],
+        "summary": "Cria as bases de dados",
+        "description": "Gera 100.000 registros com rand(), grava `resolucoes.bin` (binário), lê o arquivo de volta e monta as árvores B com T = 3, 10, 30 e 100. Cada chamada recria tudo do zero.",
+        "operationId": "gerarBases",
+        "responses": {
+          "200": {
+            "description": "Bases criadas",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BasesCriadas" }
+              }
+            }
+          },
+          "500": {
+            "description": "Falha ao gravar ou ler o arquivo",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Erro" }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Bases"],
+        "summary": "Cria as bases de dados (compatibilidade)",
+        "description": "Faz o mesmo que o POST. Existe só porque a primeira versão do front usava GET. Prefira o POST, pois a operação altera o estado do servidor.",
+        "operationId": "gerarBasesGet",
+        "deprecated": true,
+        "responses": {
+          "200": {
+            "description": "Bases criadas",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BasesCriadas" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bench/{estrutura}": {
+      "get": {
+        "tags": ["Busca"],
+        "summary": "Faz 100.000 buscas em uma estrutura",
+        "description": "Procura 100.000 IDs sorteados (mesma semente para todas as estruturas, então a comparação é justa) e devolve o tempo medido dentro do C. No vetor e no struct a busca é sequencial pelo campo `id`, com custo O(n); nas árvores B o custo é O(log n). Atenção: a busca sequencial em struct pode levar vários segundos.",
+        "operationId": "benchmark",
+        "parameters": [
+          {
+            "name": "estrutura",
+            "in": "path",
+            "required": true,
+            "description": "VETOR = vetor só de IDs; STRUCT = vetor de structs; T3 a T100 = árvore B com esse grau mínimo",
+            "schema": {
+              "type": "string",
+              "enum": ["VETOR", "STRUCT", "T3", "T10", "T30", "T100"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado do benchmark",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Benchmark" }
+              }
+            }
+          },
+          "409": { "$ref": "#/components/responses/BasesNaoCriadas" }
+        }
+      }
+    },
+    "/api/buscar/{id}": {
+      "get": {
+        "tags": ["Busca"],
+        "summary": "Consulta uma resolução pelo ID",
+        "description": "Devolve o registro (o que o robô leu, calculou e executou) e quanto cada estrutura trabalhou: comparações na busca sequencial e nós visitados em cada árvore B.",
+        "operationId": "buscarRegistro",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "example": 123
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registro encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BuscaResposta" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NaoEncontrado" },
+          "409": { "$ref": "#/components/responses/BasesNaoCriadas" }
+        }
+      }
+    },
+    "/api/no/{t}/{caminho}": {
+      "get": {
+        "tags": ["Árvore B"],
+        "summary": "Devolve um nó da árvore B e seus filhos diretos",
+        "description": "O caminho começa em `r` (raiz) e cada `.N` desce para o N-ésimo filho. Exemplo: `r.0.3` = filho 0 da raiz e depois o filho 3 dele. Usado pelo front para desenhar a árvore aos poucos, já que ela tem 100.000 chaves.",
+        "operationId": "obterNo",
+        "parameters": [
+          { "$ref": "#/components/parameters/GrauT" },
+          {
+            "name": "caminho",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^r(\\.\\d{1,3}){0,10}$" },
+            "example": "r.0"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nó e filhos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NoResposta" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NaoEncontrado" },
+          "409": { "$ref": "#/components/responses/BasesNaoCriadas" }
+        }
+      }
+    },
+    "/api/caminho/{t}/{id}": {
+      "get": {
+        "tags": ["Árvore B"],
+        "summary": "Mostra o caminho da busca por um ID",
+        "description": "Devolve, da raiz para baixo, o índice do filho escolhido em cada nó até o ID ser encontrado. O tamanho da lista mais 1 é o número de nós visitados.",
+        "operationId": "caminhoDaBusca",
+        "parameters": [
+          { "$ref": "#/components/parameters/GrauT" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "example": 50000
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Caminho percorrido",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CaminhoResposta" }
+              }
+            }
+          },
+          "409": { "$ref": "#/components/responses/BasesNaoCriadas" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "GrauT": {
+        "name": "t",
+        "in": "path",
+        "required": true,
+        "description": "Grau mínimo T da árvore B (cada nó guarda de T-1 a 2T-1 chaves)",
+        "schema": { "type": "integer", "enum": [3, 10, 30, 100] }
+      }
+    },
+    "responses": {
+      "BasesNaoCriadas": {
+        "description": "As bases ainda não foram criadas (chame POST /api/gerar)",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Erro" },
+            "example": { "erro": "crie as bases primeiro" }
+          }
+        }
+      },
+      "NaoEncontrado": {
+        "description": "ID ou nó inexistente",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Erro" },
+            "example": { "erro": "ID nao encontrado" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "required": ["erro"],
+        "properties": { "erro": { "type": "string" } }
+      },
+      "ArvoreResumo": {
+        "type": "object",
+        "description": "Dimensionamento de uma árvore B depois de inserir os 100.000 IDs",
+        "properties": {
+          "t": {
+            "type": "integer",
+            "example": 10,
+            "description": "Grau mínimo"
+          },
+          "altura": {
+            "type": "integer",
+            "example": 5,
+            "description": "Número de níveis"
+          },
+          "nos": {
+            "type": "integer",
+            "example": 7700,
+            "description": "Total de nós"
+          },
+          "maxChaves": {
+            "type": "integer",
+            "example": 19,
+            "description": "Máximo de chaves por nó (2T-1)"
+          },
+          "chavesRaiz": { "type": "integer", "example": 2 },
+          "kb": {
+            "type": "integer",
+            "example": 1465,
+            "description": "Memória alocada em KB"
+          },
+          "msConstrucao": {
+            "type": "number",
+            "example": 13.8,
+            "description": "Tempo para inserir os 100.000 IDs"
+          }
+        }
+      },
+      "BasesCriadas": {
+        "type": "object",
+        "properties": {
+          "registros": { "type": "integer", "example": 100000 },
+          "bytesRegistro": {
+            "type": "integer",
+            "example": 128,
+            "description": "Tamanho de cada registro no arquivo binário"
+          },
+          "arvores": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ArvoreResumo" }
+          }
+        }
+      },
+      "Benchmark": {
+        "type": "object",
+        "properties": {
+          "estrutura": { "type": "string", "example": "T30" },
+          "buscas": { "type": "integer", "example": 100000 },
+          "achados": {
+            "type": "integer",
+            "example": 100000,
+            "description": "Quantas buscas encontraram o ID"
+          },
+          "msC": {
+            "type": "number",
+            "example": 11.3,
+            "description": "Tempo medido dentro do C, em milissegundos"
+          }
+        }
+      },
+      "Registro": {
+        "type": "object",
+        "description": "Uma resolução do robô (12 campos)",
+        "properties": {
+          "id": { "type": "integer", "example": 123 },
+          "robo": { "type": "string", "example": "RB-017" },
+          "hardware": {
+            "type": "string",
+            "example": "ESP32-S3",
+            "description": "Computador que roda o solver"
+          },
+          "embaralhamento": {
+            "type": "string",
+            "example": "U' R B2 R2 B' F'",
+            "description": "20 giros em notação padrão (aqui abreviado)"
+          },
+          "twist": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2186,
+            "description": "Torção dos cantos (base 3)"
+          },
+          "flip": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2047,
+            "description": "Inversão das arestas (binário)"
+          },
+          "slice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 494,
+            "description": "Posição das 4 arestas do meio, C(12,4)"
+          },
+          "perm_cantos": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40319,
+            "description": "Permutação dos cantos (código de Lehmer)"
+          },
+          "mov_fase1": {
+            "type": "integer",
+            "description": "Movimentos até o G1 (simulado)"
+          },
+          "mov_fase2": {
+            "type": "integer",
+            "description": "Movimentos dentro do G1 (simulado)"
+          },
+          "tempo_ms": {
+            "type": "number",
+            "description": "Tempo de cálculo do robô (simulado)"
+          },
+          "nos_busca": {
+            "type": "integer",
+            "description": "Nós visitados pela busca (simulado)"
+          }
+        }
+      },
+      "NivelArvore": {
+        "type": "object",
+        "properties": {
+          "t": { "type": "integer", "example": 3 },
+          "nos": {
+            "type": "integer",
+            "example": 9,
+            "description": "Nós visitados até achar o ID"
+          }
+        }
+      },
+      "BuscaResposta": {
+        "type": "object",
+        "properties": {
+          "registro": { "$ref": "#/components/schemas/Registro" },
+          "comparacoes": {
+            "type": "integer",
+            "example": 86813,
+            "description": "Comparações da busca sequencial"
+          },
+          "niveis": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NivelArvore" }
+          }
+        }
+      },
+      "NoArvore": {
+        "type": "object",
+        "properties": {
+          "folha": {
+            "type": "integer",
+            "enum": [0, 1],
+            "description": "1 se o nó não tem filhos"
+          },
+          "chaves": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "description": "IDs do nó, em ordem crescente"
+          }
+        }
+      },
+      "NoResposta": {
+        "type": "object",
+        "properties": {
+          "folha": { "type": "integer", "enum": [0, 1] },
+          "chaves": { "type": "array", "items": { "type": "integer" } },
+          "filhos": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NoArvore" },
+            "description": "Vazio se o nó é folha"
+          }
+        }
+      },
+      "CaminhoResposta": {
+        "type": "object",
+        "properties": {
+          "caminho": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "example": [1, 0, 3]
+          },
+          "achou": { "type": "integer", "enum": [0, 1] }
+        }
+      }
+    }
+  }
+}

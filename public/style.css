@@ -1,0 +1,317 @@
+:root {
+  --fundo: #0d0f14;
+  --painel: #171a22;
+  --texto: #eef0f6;
+  --suave: #9aa1b2;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, sans-serif;
+  padding: 32px 16px;
+}
+main {
+  max-width: 900px;
+  margin: auto;
+  display: grid;
+  gap: 20px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+h1 {
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.1rem;
+  margin-bottom: 14px;
+}
+p,
+small {
+  color: var(--suave);
+}
+
+/* Logo: uma face do cubo mágico */
+.face {
+  display: grid;
+  grid-template-columns: repeat(3, 20px);
+  gap: 3px;
+  transform: rotate(-8deg);
+}
+.face i {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  animation: piscar 4s infinite;
+}
+@keyframes piscar {
+  50% {
+    filter: brightness(1.5);
+  }
+}
+
+section {
+  background: var(--painel);
+  border-radius: 16px;
+  padding: 22px;
+  border: 1px solid #262b37;
+}
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #ffd500;
+  color: #111;
+}
+button.verde {
+  background: #00b865;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.botoes {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+input {
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid #353b4a;
+  border-radius: 10px;
+  padding: 11px;
+  width: 180px;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.cartao {
+  background: var(--fundo);
+  border-radius: 12px;
+  padding: 14px;
+  border-top: 5px solid var(--cor);
+  line-height: 1.7;
+  font-size: 0.9rem;
+}
+.cartao b {
+  font-size: 1.1rem;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 90px 1fr 190px;
+  gap: 10px;
+  align-items: center;
+  margin: 9px 0;
+  font-size: 0.9rem;
+}
+.trilho {
+  background: var(--fundo);
+  border-radius: 6px;
+  height: 22px;
+  overflow: hidden;
+}
+.barra {
+  height: 100%;
+  width: 0;
+  background: var(--cor);
+  transition: width 0.6s;
+}
+.giro {
+  display: inline-block;
+  background: var(--fundo);
+  border-radius: 6px;
+  padding: 6px 9px;
+  margin: 3px;
+  font-family: monospace;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .linha {
+    grid-template-columns: 70px 1fr;
+  }
+}
+
+/* ===== Desenho da árvore B ===== */
+main > * {
+  min-width: 0;
+} /* a árvore rola dentro do painel */
+select {
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid #353b4a;
+  border-radius: 10px;
+  padding: 11px;
+}
+#arvInfo {
+  margin: 12px 0;
+}
+.arvore {
+  overflow: auto;
+  padding-bottom: 12px;
+}
+.arvore ul {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  padding: 20px 0 0;
+  list-style: none;
+}
+.arvore > ul {
+  width: max-content;
+  min-width: 100%;
+  padding-top: 0;
+}
+.arvore li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding: 20px 5px 0;
+}
+.arvore > ul > li {
+  padding-top: 0;
+}
+/* linhas que ligam o pai aos filhos */
+.arvore li li::before,
+.arvore li li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 20px;
+  border-top: 2px solid #4a5266;
+}
+.arvore li li::before {
+  right: 50%;
+}
+.arvore li li::after {
+  left: 50%;
+  border-left: 2px solid #4a5266;
+}
+.arvore li li:first-child::before,
+.arvore li li:last-child::after {
+  border-top: 0;
+}
+.arvore li ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 20px;
+  border-left: 2px solid #4a5266;
+}
+.arvore li.salto {
+  color: var(--suave);
+  font-size: 12px;
+  white-space: nowrap;
+  padding-top: 28px;
+}
+.no {
+  display: flex;
+  padding: 0;
+  border: 2px solid #0051ba;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fundo);
+  color: var(--texto);
+}
+.no span {
+  padding: 6px 7px;
+  font: 12px monospace;
+  white-space: nowrap;
+  border-right: 1px solid #353b4a;
+}
+.no span:last-child {
+  border-right: 0;
+}
+.no.caminho {
+  border-color: #ffd500;
+  box-shadow: 0 0 10px #ffd50066;
+}
+.no.folha {
+  border-color: #009e60;
+  cursor: default;
+}
+.no.folha.caminho {
+  border-color: #ffd500;
+}
+.no span.achado {
+  background: #ffd500;
+  color: #111;
+  font-weight: 700;
+}
+
+/* ===== Texto do robô e comparação Kociemba x F2L ===== */
+.topo-links {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+.topo-links a {
+  color: #ffd500;
+}
+.nota {
+  font-size: 0.85rem;
+  margin-top: 10px;
+}
+.passos {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.passo {
+  background: var(--fundo);
+  border-radius: 12px;
+  padding: 12px 14px;
+  border-left: 5px solid var(--cor);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+.passo b {
+  display: block;
+  margin-bottom: 2px;
+}
+.passo p {
+  color: var(--texto);
+}
+.comparativo {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+.comparativo th,
+.comparativo td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px;
+  border-bottom: 1px solid #262b37;
+}
+.comparativo th {
+  color: var(--suave);
+  font-weight: 600;
+}
+.comparativo td:first-child {
+  color: var(--suave);
+  width: 20%;
+}
+.explica {
+  line-height: 1.7;
+  margin-top: 10px;
+}
